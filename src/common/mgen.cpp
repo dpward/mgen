@@ -9,7 +9,6 @@
 #include <stdio.h>   
 #include <time.h>       // for gmtimeon()
 #include <errno.h>      // for errno
-#include <ctype.h>      // for toupper(
 #ifdef UNIX
 #include <sys/types.h>  // for stat
 #include <sys/stat.h>   // for stat
@@ -1439,19 +1438,11 @@ const char* Mgen::GetCmdName(Command cmd)
 
 Mgen::Command Mgen::GetCommandFromString(const char* string)
 {
-    // Make comparison case-insensitive
-    char upperString[16];
-   size_t len = strlen(string);
-
-    len = len < 16 ? len : 16;
-    
-    for (unsigned int i = 0 ; i < len; i++)
-        upperString[i] = toupper(string[i]);
     const StringMapper* m = COMMAND_LIST;
     Mgen::Command theCommand = INVALID_COMMAND;
     while (NULL != (*m).string)
     {
-        if (!strncmp(upperString, (*m).string+1, len))
+        if (!strcasecmp(string, (*m).string+1))
             theCommand = ((Command)((*m).key));
         m++;
     }
@@ -1462,19 +1453,13 @@ Mgen::Command Mgen::GetCommandFromString(const char* string)
 Mgen::CmdType Mgen::GetCmdType(const char* cmd)
 {
     if (!cmd) return CMD_INVALID;
-    char upperCmd[32];  // all commands < 32 characters
-    size_t len = strlen(cmd);
-    len = len < 31 ? len : 31;
-    unsigned int i;
-    for (i = 0; i < (len + 1); i++)
-        upperCmd[i] = toupper(cmd[i]);
     
     bool matched = false;
     const StringMapper* m = COMMAND_LIST;
     CmdType type = CMD_INVALID;
     while (INVALID_COMMAND != (*m).key)
     {
-        if (!strncmp(upperCmd, (*m).string+1, len))
+        if (!strcasecmp(cmd, (*m).string+1))
         {
             if (matched)
             {
@@ -1522,24 +1507,17 @@ bool Mgen::OnCommand(Mgen::Command cmd, const char* arg, bool override)
           }
           if (override || !start_time_lock)
           {
-              // convert to upper case for case-insensitivity
-              // search for "GMT" or "NOW" keywords
-              char temp[32];
-              size_t len = strlen(arg);
-              len = len < 31 ? len : 31;
-              unsigned int i;
-              for (i = 0 ; i < len; i++)
-                temp[i] = toupper(arg[i]);
-              temp[i] = '\0';
               unsigned int startHour, startMin;
               double startSec;
+              char startZone[4];
+              startZone[0] = '\0';
               // arg should be "hr:min:sec[GMT]" or "NOW"
-              if (3 == sscanf(temp, "%u:%u:%lf", &startHour, &startMin, &startSec))
+              if (3 <= sscanf(arg, "%u:%u:%lf%3s", &startHour, &startMin, &startSec, startZone))
               {
                   start_hour = startHour;
                   start_min = startMin;
                   start_sec = startSec;
-                  if (strstr(temp, "GMT"))
+                  if (!strcasecmp("GMT", startZone))
                     start_gmt = true;
                   else
                     start_gmt = false;
@@ -1549,7 +1527,7 @@ bool Mgen::OnCommand(Mgen::Command cmd, const char* arg, bool override)
               else
               {
                   // Check for "NOW" keywork (case-insensitive)
-                  if (strstr(temp, "NOW"))
+                  if (!strcasecmp("NOW", arg))
                   {
                       // negative start_time_sec indicates immediate start
                       start_sec = -1.0; 
@@ -1610,17 +1588,9 @@ bool Mgen::OnCommand(Mgen::Command cmd, const char* arg, bool override)
       }
       {
           bool broadcastTemp;
-          // convert to upper case for case-insensitivity
-          char temp[4];
-          size_t len = strlen(arg);
-          len = len < 4 ? len : 4;
-          unsigned int i;
-          for (i = 0 ; i < len; i++)
-            temp[i] = toupper(arg[i]);
-          temp[i] = '\0';
-          if(!strncmp("ON", temp, len))
+          if (!strcasecmp("ON", arg))
               broadcastTemp = true;
-          else if(!strncmp("OFF", temp, len))
+          else if (!strcasecmp("OFF", arg))
               broadcastTemp = false;
           else
           {
@@ -1651,16 +1621,9 @@ bool Mgen::OnCommand(Mgen::Command cmd, const char* arg, bool override)
     case DF:
     {
         FragmentationStatus df = DF_DEFAULT;
-        char temp[4];
-        size_t len = strlen(arg);
-        len = len < 4 ? len : 4;
-        unsigned int i;
-        for (i = 0 ; i < len; i++)
-            temp[i] = toupper(arg[i]);
-        temp[i] = '\0';
-        if (!strncmp("ON", temp, len))
+        if (!strcasecmp("ON", arg))
             df = DF_ON;
-        else if (!strncmp("OFF", temp, len))
+        else if (!strcasecmp("OFF", arg))
             df = DF_OFF;
         else
         {
@@ -1822,17 +1785,9 @@ bool Mgen::OnCommand(Mgen::Command cmd, const char* arg, bool override)
           return false;
       }
       bool rxLogTmp;
-      // convert to upper case for case-insensitivity
-      char temp[4];
-      size_t len = strlen(arg);
-      len = len < 4 ? len : 4;
-      unsigned int i;
-      for (i = 0 ; i < len; i++)
-        temp[i] = toupper(arg[i]);
-      temp[i] = '\0';
-      if(!strncmp("ON", temp, len))
+      if (!strcasecmp("ON", arg))
           rxLogTmp = true;
-      else if(!strncmp("OFF", temp, len))
+      else if (!strcasecmp("OFF", arg))
           rxLogTmp = false;
       else
       {
@@ -1851,17 +1806,9 @@ bool Mgen::OnCommand(Mgen::Command cmd, const char* arg, bool override)
           return false;   
       }
       bool reuseTemp;
-      // convert to upper case for case-insensitivity
-      char temp[4];
-      size_t len = strlen(arg);
-      len = len < 4 ? len : 4;
-      unsigned int i;
-      for (i = 0 ; i < len; i++)
-        temp[i] = toupper(arg[i]);
-      temp[i] = '\0';
-      if(!strncmp("ON", temp, len))
+      if (!strcasecmp("ON", arg))
           reuseTemp = true;
-      else if(!strncmp("OFF", temp, len))
+      else if (!strcasecmp("OFF", arg))
           reuseTemp = false;
       else
       {
@@ -1954,12 +1901,7 @@ bool Mgen::OnCommand(Mgen::Command cmd, const char* arg, bool override)
                 }
                 else if (1 != sscanf(flowIdText, "%u", &startId))
                 {
-                    // Look for "all" keyword in case-insenstive manner
-                    const char* ptr1 = flowIdText;
-                    const char* ptr2 = "ALL";
-                    unsigned int score = 0;
-                    while (('\0' != *ptr1) && (toupper(*ptr1++) == *ptr2++)) score++;
-                    if (3 != score) 
+                    if (0 != strcasecmp("ALL", flowIdText))
                     {
                         PLOG(PL_ERROR, "Mgen::OnCommand(suspend/resume/reset) error: invalid flowId list\n");
                         return false;

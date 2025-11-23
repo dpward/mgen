@@ -6,7 +6,6 @@
 #include <stdlib.h>
 #include <stdio.h>
 #include <string.h>
-#include <ctype.h>   // for toupper()
 
 MgenBaseEvent::MgenBaseEvent(Category theCategory)
  : category(theCategory), event_time(-1.0),
@@ -41,20 +40,12 @@ const StringMapper MgenEvent::TYPE_LIST[] =
 
 MgenEvent::Type MgenEvent::GetTypeFromString(const char* string)
 {
-    // Make comparison case-insensitive
-    char upperString[16];
-    size_t len = strlen(string);
-    len = len < 15 ? len : 15;
-    unsigned int i;
-    for (i =0 ; i < len; i++)
-        upperString[i] = toupper(string[i]);
-    upperString[i] = '\0';
     const StringMapper* m = TYPE_LIST;
     unsigned matchCount = 0;
     Type eventType = INVALID_TYPE;
     while (INVALID_TYPE != (*m).key)
     {
-        if (!strncmp(upperString, (*m).string, len))
+        if (!strcasecmp(string, (*m).string))
         {        
             matchCount++;
             eventType = ((Type)((*m).key));
@@ -82,20 +73,12 @@ const StringMapper MgenBaseEvent::PROTOCOL_LIST[] =
 
 Protocol MgenBaseEvent::GetProtocolFromString(const char* string)
 {
-    // Make comparison case-insensitive
-    char upperString[16];
-    size_t len = strlen(string);
-    len = len < 15 ? len : 15;
-    unsigned int i;
-    for (i =0 ; i < len; i++)
-        upperString[i] = toupper(string[i]);
-    upperString[i] = '\0';
     unsigned int matchCount = 0;
     Protocol protocolType = INVALID_PROTOCOL;
     const StringMapper* m = PROTOCOL_LIST;
     while (INVALID_PROTOCOL != (*m).key)
     {
-        if (!strncmp(upperString, (*m).string, len))
+        if (!strcasecmp(string, (*m).string))
         {
             protocolType = ((Protocol)((*m).key));
             matchCount++;
@@ -160,20 +143,12 @@ const unsigned int MgenEvent::ON_REQUIRED_OPTIONS =
 
 MgenEvent::Option MgenEvent::GetOptionFromString(const char* string)
 {
-    // Make comparison case-insensitive
-    char upperString[16];
-    size_t len = strlen(string);
-    len = len < 15 ? len : 15;
-    unsigned int i;
-    for (i =0 ; i < len; i++)
-        upperString[i] = toupper(string[i]);
-    upperString[i] = '\0';
     unsigned int matchCount = 0;
     Option optionType = INVALID_OPTION;
     const StringMapper* m = OPTION_LIST;
     while (INVALID_OPTION != (*m).key)
     {
-        if (!strncmp(upperString, (*m).string, len))
+        if (!strcasecmp(string, (*m).string))
         {
             optionType = ((Option)((*m).key));
             matchCount++;
@@ -421,9 +396,7 @@ bool MgenEvent::InitFromString(const char* string)
                      return false;
                  }
                  
-                 if ((!strcmp(keepAliveValue,",off"))
-                     ||
-                     (!strcmp(keepAliveValue,",OFF")))
+                 if (!strcasecmp(",OFF", keepAliveValue))
                  {
                      keep_alive = false;
                  }
@@ -479,14 +452,9 @@ bool MgenEvent::InitFromString(const char* string)
                   return false;   
               }
               bool broadcastValue;
-              size_t len = strlen(fieldBuffer);
-              unsigned int i;
-              for (i = 0 ; i < len; i++)
-                  fieldBuffer[i] = toupper(fieldBuffer[i]);
-              fieldBuffer[i] = '\0';
-              if(!strncmp("ON", fieldBuffer, len))
+              if (!strcasecmp("ON", fieldBuffer))
                   broadcastValue = true;
-              else if(!strncmp("OFF", fieldBuffer, len))
+              else if (!strcasecmp("OFF", fieldBuffer))
                   broadcastValue = false;
               else
               {
@@ -507,14 +475,9 @@ bool MgenEvent::InitFromString(const char* string)
                 return false;   
             }
             FragmentationStatus dfValue;
-            size_t len = strlen(fieldBuffer);
-            unsigned int i;
-            for (i = 0 ; i < len; i++)
-                fieldBuffer[i] = toupper(fieldBuffer[i]);
-            fieldBuffer[i] = '\0';
-            if(!strncmp("ON", fieldBuffer, len))
+            if (!strcasecmp("ON", fieldBuffer))
                 dfValue = DF_ON;
-            else if(!strncmp("OFF", fieldBuffer, len))
+            else if (!strcasecmp("OFF", fieldBuffer))
                 dfValue = DF_OFF;
             else
             {
@@ -896,20 +859,12 @@ const StringMapper DrecEvent::TYPE_LIST[] =
 
 DrecEvent::Type DrecEvent::GetTypeFromString(const char* string)
 {
-    // Make comparison case-insensitive
-    char upperString[16];
-    size_t len = strlen(string);
-    len = len < 15 ? len : 15;
-    unsigned int i;
-    for (i =0 ; i < len; i++)
-        upperString[i] = toupper(string[i]);
-    upperString[i] = '\0';
     unsigned int matchCount = 0;
     Type eventType = INVALID_TYPE;
     const StringMapper* m = TYPE_LIST;
     while (INVALID_TYPE != (*m).key)
     {
-        if (!strncmp(upperString, (*m).string, len))
+        if (!strcasecmp(string, (*m).string))
         {
             eventType = ((Type)((*m).key));
             matchCount++;
@@ -938,21 +893,12 @@ const StringMapper DrecEvent::OPTION_LIST[] =
 
 DrecEvent::Option DrecEvent::GetOptionFromString(const char* string)
 {
-
-    // Make comparison case-insensitive
-    char upperString[16];
-    size_t len = strlen(string);
-    len = len < 15 ? len : 15;
-    unsigned int i;
-    for (i =0 ; i < len; i++)
-        upperString[i] = toupper(string[i]);
-    upperString[i] = '\0';
     unsigned int matchCount = 0;
     Option optionType = INVALID_OPTION;
     const StringMapper* m = OPTION_LIST;
     while (INVALID_OPTION != (*m).key)
     {
-        if (!strncmp(upperString, (*m).string, len))
+        if (!strcasecmp(string, (*m).string))
         {
             optionType = ((Option)((*m).key));
             matchCount++;
