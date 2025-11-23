@@ -1152,7 +1152,12 @@ bool Mgen::ParseEvent(const char* lineBuffer, unsigned int lineCount, bool inter
     while ((' ' == *ptr) || ('\t' == *ptr)) ptr++;
     
     Command cmd = GetCommandFromString(fieldBuffer);
-    if (EVENT == cmd)
+    // If it's not a "global command", assume it's an event.
+    if (INVALID_COMMAND == cmd)
+    {
+        cmd = EVENT;
+    }
+    else if (EVENT == cmd)
     {
         // read in <eventTime> or <eventType>
         if (1 != sscanf(ptr, "%s", fieldBuffer))
@@ -1164,10 +1169,6 @@ bool Mgen::ParseEvent(const char* lineBuffer, unsigned int lineCount, bool inter
         ptr += strlen(fieldBuffer);
         while ((' ' == *ptr) || ('\t' == *ptr)) ptr++;          
     }
-    
-    // If it's not a "global command", assume it's an event.
-    if (INVALID_COMMAND == cmd) cmd = EVENT;
-    
     
     switch (cmd)
     {

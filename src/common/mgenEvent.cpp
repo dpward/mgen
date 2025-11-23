@@ -315,15 +315,15 @@ bool MgenEvent::InitFromString(const char* string)
               {
                   *portPtr++ = '\0';
               }
-              else
-              {
-                  DMSG(0, "MgenEvent::InitFromString() Error: missing <dstPort>\n");
-                  return false;
-              } 
               if (!dst_addr.ResolveFromString(fieldBuffer))
               {
                   DMSG(0, "MgenEvent::InitFromString() Error: invalid <dstAddr>\n");
                   return false;   
+              }
+              if (!portPtr)
+              {
+                  DMSG(0, "MgenEvent::InitFromString() Error: missing <dstPort>\n");
+                  return false;
               }
               int dstPort;
               if (1 != sscanf(portPtr, "%d", &dstPort))
@@ -422,15 +422,15 @@ bool MgenEvent::InitFromString(const char* string)
               while (nested)
               {
                   ptr++;
-                  if ('[' == *ptr) 
-                    nested++;   
-                  else if (']' == *ptr)
-                    nested--;
                   if ('\0' == *ptr)
                   {
                       DMSG(0, "MgenEvent::InitFromString() Error: non-terminated <patternParams>\n");
                       return false;
                   }
+                  else if ('[' == *ptr)
+                      nested++;
+                  else if (']' == *ptr)
+                      nested--;
               }
               strncpy(fieldBuffer, pptr+1, ptr - pptr - 1);
               fieldBuffer[ptr - pptr - 1] = '\0';
