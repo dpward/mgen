@@ -421,9 +421,9 @@ bool MgenEvent::InitFromString(const char* string)
                      return false;
                  }
                  
-                 if ((strcmp(keepAliveValue,",off"))
+                 if ((!strcmp(keepAliveValue,",off"))
                      ||
-                     (strcmp(keepAliveValue,",OFF")))
+                     (!strcmp(keepAliveValue,",OFF")))
                  {
                      keep_alive = false;
                  }
