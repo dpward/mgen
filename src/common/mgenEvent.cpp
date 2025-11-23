@@ -437,6 +437,11 @@ bool MgenEvent::InitFromString(const char* string)
           {
               MgenPattern::Type patternType 
                 = MgenPattern::GetTypeFromString(fieldBuffer);
+              if ('[' != *ptr)
+              {
+                  DMSG(0, "MgenEvent::InitFromString() Error: missing <patternParams>\n");
+                  return false;
+              }
               // Point to beginning of pattern parameters
               const char* pptr = ptr;
               // Find end of pattern parameter set
@@ -453,11 +458,6 @@ bool MgenEvent::InitFromString(const char* string)
                       DMSG(0, "MgenEvent::InitFromString() Error: non-terminated <patternParams>\n");
                       return false;
                   }
-              }
-              if ((*pptr != '[') || !ptr)
-              {
-                  DMSG(0, "MgenEvent::InitFromString() Error: missing <patternParams>\n");
-                  return false;   
               }
               strncpy(fieldBuffer, pptr+1, ptr - pptr - 1);
               fieldBuffer[ptr - pptr - 1] = '\0';
@@ -660,6 +660,12 @@ bool MgenEvent::InitFromString(const char* string)
           
         case DATA:  // payload initialization
           {
+              if ('[' != *ptr)
+              {
+                  DMSG(0, "MgenEvent::InitFromString() Error: missing <data>\n");
+                  return false;
+              }
+              // Point to beginning of data
               const char* pptr = ptr;
               // Find end of data
               unsigned int nested = 1;
@@ -675,11 +681,6 @@ bool MgenEvent::InitFromString(const char* string)
                       DMSG(0, "MgenEvent::InitFromString() Error: non-terminated <data>\n");
                       return false;
                   }
-              }
-              if ((*pptr != '[') || !ptr)
-              {
-                  DMSG(0, "MgenEvent::InitFromString() Error: missing <data>\n");
-                  return false;
               }
               strncpy(fieldBuffer, pptr+1, ptr - pptr - 1);
               fieldBuffer[ptr - pptr - 1] = '\0';
