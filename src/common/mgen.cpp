@@ -1185,9 +1185,6 @@ bool Mgen::ParseEvent(const char* lineBuffer, unsigned int lineCount, bool inter
                   DMSG(0, "Mgen::ParseEvent() Error: missing command at line: %lu\n", lineCount);
                   return false;   
               }
-              // Set ptr to next field in line, stripping white space
-              ptr += strlen(fieldBuffer);
-              while ((' ' == *ptr) || ('\t' == *ptr)) ptr++;
           }
           else
           {
@@ -1214,26 +1211,11 @@ bool Mgen::ParseEvent(const char* lineBuffer, unsigned int lineCount, bool inter
                   return false;
               }
 
-              // 2) Read the flow id
-              if (1 != sscanf(ptr, "%s", fieldBuffer))
-              {
-                  DMSG(0, "Mgen::ParseEvent() Error: missing <flowId> at line: %lu\n", lineCount);
-                  delete theEvent;
-                  return false;
-              }
-              unsigned long flowId;
-              if (1 != sscanf(fieldBuffer, "%lu", &flowId))
-              {
-                  DMSG(0, "Mgen::ParseEvent() Error: invalid <flowId> at line: %lu\n", lineCount);
-                  delete theEvent;
-                  return false;
-              }
-              
-              // 3) Find the flow
-              MgenFlow* theFlow = flow_list.FindFlowById((UINT32)flowId);
+              // 2) Find the flow
+              MgenFlow* theFlow = flow_list.FindFlowById(theEvent->GetFlowId());
               if (!theFlow)
               {
-                  if (!(theFlow = new MgenFlow((UINT32)flowId,
+                  if (!(theFlow = new MgenFlow(theEvent->GetFlowId(),
                                                timer_mgr, 
                                                controller,
                                                *this,
