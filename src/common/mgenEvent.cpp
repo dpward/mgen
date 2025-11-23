@@ -668,14 +668,9 @@ bool MgenEvent::InitFromString(const char* string)
               // Point to beginning of data
               const char* pptr = ptr;
               // Find end of data
-              unsigned int nested = 1;
-              while (nested)
+              while (']' != *ptr)
               {
                   ptr++;
-                  if ('[' == *ptr)
-                    nested++;
-                  else if (']' == *ptr)
-                    nested--;
                   if ('\0' == *ptr)
                   {
                       DMSG(0, "MgenEvent::InitFromString() Error: non-terminated <data>\n");
