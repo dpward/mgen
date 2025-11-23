@@ -2022,8 +2022,8 @@ bool Mgen::OnCommand(Mgen::Command cmd, const char* arg, bool override)
         {
             delayPtr++;
             unsigned int retryDelayValue;
-            int result = sscanf(delayPtr, "%u", &retryDelayValue);
-            if (1 != result)   
+            if (isspace((unsigned char) *delayPtr) ||
+                1 != sscanf(delayPtr, "%u", &retryDelayValue))
             {
                 DMSG(0, "Mgen::OnCommand() invalid retry argument: retry [<count>[/<delay>]]");
                 return false;

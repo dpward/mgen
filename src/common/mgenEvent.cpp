@@ -214,6 +214,11 @@ bool MgenEvent::InitFromString(const char* string)
     else if (1 == result)
     {
         ptr += len;
+        if (('\0' != *ptr) && !isspace((unsigned char) *ptr))
+        {
+            DMSG(0, "MgenEvent::InitFromString() Error: invalid <eventTime>\n");
+            return false;
+        }
     }
     else
     {
@@ -249,6 +254,11 @@ bool MgenEvent::InitFromString(const char* string)
         return false;
     }
     ptr += len;
+    if (('\0' != *ptr) && !isspace((unsigned char) *ptr))
+    {
+        DMSG(0, "MgenEvent::InitFromString() Error: invalid <flowId>\n");
+        return false;
+    }
     flow_id = (UINT32)flowId;
 
     if (!flow_status.Init())
@@ -322,7 +332,10 @@ bool MgenEvent::InitFromString(const char* string)
                   DMSG(0, "MgenEvent::InitFromString() Error: invalid <dstPort>\n");
                   return false; 
               }
-              if ((dstPort < 1) || (dstPort > 65535))
+              portPtr += len;
+              if ((('\0' != *portPtr) && !isspace((unsigned char) *portPtr)) ||
+                  dstPort < 1 ||
+                  dstPort > 65535)
               {
                   DMSG(0, "MgenEvent::InitFromString() Error: invalid <dstPort>\n");
                   return false; 
@@ -348,7 +361,9 @@ bool MgenEvent::InitFromString(const char* string)
               ptr += len;
               // we're allowing 0 src ports now,
               // will cause OS to randomly assign one.
-              if (srcPort < 0 || srcPort > 65535)
+              if ((('\0' != *ptr) && !isspace((unsigned char) *ptr)) ||
+                  srcPort < 0 ||
+                  srcPort > 65535)
               {
                   DMSG(0, "MgenEvent::InitFromString() Error: invalid <srcPort>\n");
                   return false; 
@@ -380,6 +395,11 @@ bool MgenEvent::InitFromString(const char* string)
                   keep_alive = false;
                   ptr += 4;
               }
+              if (('\0' != *ptr) && !isspace((unsigned char) *ptr))
+              {
+                  DMSG(0, "MgenEvent::InitFromString() Error: invalid <countValue>\n");
+                  return false;
+              }
               break;
 	      }
         case PATTERN:
@@ -410,6 +430,11 @@ bool MgenEvent::InitFromString(const char* string)
                       nested--;
               }
               ptr++;
+              if (('\0' != *ptr) && !isspace((unsigned char) *ptr))
+              {
+                  DMSG(0, "MgenEvent::InitFromString() Error: invalid <patternParams>\n");
+                  return false;
+              }
               // Exclude first '[' and last ']'
               strncpy(fieldBuffer, pptr + 1, ptr - pptr - 2);
               fieldBuffer[ptr - pptr - 2] = '\0';
@@ -478,6 +503,11 @@ bool MgenEvent::InitFromString(const char* string)
                   return false;
               }
               ptr += len;
+              if (('\0' != *ptr) && !isspace((unsigned char) *ptr))
+              {
+                  DMSG(0, "MgenEvent::InitFromString() Error: invalid <tosValue>\n");
+                  return false;
+              }
               if ((tosValue < 0) || (tosValue > 255))
               {
                   DMSG(0, "MgenEvent::InitFromString() Error: invalid <tosValue>\n");
@@ -501,6 +531,11 @@ bool MgenEvent::InitFromString(const char* string)
                   return false;
               }
               ptr += len;
+              if (('\0' != *ptr) && !isspace((unsigned char) *ptr))
+              {
+                  DMSG(0, "MgenEvent::InitFromString() Error: invalid <flowLabel>\n");
+                  return false;
+              }
               // (TBD) check validity
               flow_label = flowLabel; 
               break;
@@ -521,6 +556,11 @@ bool MgenEvent::InitFromString(const char* string)
           }
           ptr += len;
           
+          if (('\0' != *ptr) && !isspace((unsigned char) *ptr))
+          {
+              DMSG(0, "MgenEvent::InitFromString() Error: invalid <txBufferSize>\n");
+              return false;
+          }
           // (TBD) check validity
           tx_buffer_size = txBuffer; 
           
@@ -539,6 +579,11 @@ bool MgenEvent::InitFromString(const char* string)
               return false;   
           }
           ptr += len;
+          if (('\0' != *ptr) && !isspace((unsigned char) *ptr))
+          {
+              DMSG(0, "MgenEvent::InitFromString() Error: invalid <interfaceName>\n");
+              return false;
+          }
           break;
           
         case TTL:     // ttl value
@@ -556,6 +601,11 @@ bool MgenEvent::InitFromString(const char* string)
                   return false;
               }
               ptr += len;
+              if (('\0' != *ptr) && !isspace((unsigned char) *ptr))
+              {
+                  DMSG(0, "MgenEvent::InitFromString() Error: invalid <ttlValue>\n");
+                  return false;
+              }
               if (ttlValue > 255)
               {
                   DMSG(0, "MgenEvent::InitFromString() Error: invalid <ttlValue>\n");
@@ -579,6 +629,11 @@ bool MgenEvent::InitFromString(const char* string)
                   return false;
               }
               ptr += len;
+              if (('\0' != *ptr) && !isspace((unsigned char) *ptr))
+              {
+                  DMSG(0, "MgenEvent::InitFromString() Error: invalid <seqNum>\n");
+                  return false;
+              }
               sequence = (UINT32)seqTemp;
               break;
           }
@@ -604,6 +659,11 @@ bool MgenEvent::InitFromString(const char* string)
                   }
               }
               ptr++;
+              if (('\0' != *ptr) && !isspace((unsigned char) *ptr))
+              {
+                  DMSG(0, "MgenEvent::InitFromString() Error: invalid <data>\n");
+                  return false;
+              }
               if (payload != NULL) delete [] payload;
               // Exclude '[' and ']'
               payload = new char[ptr - pptr - 1];
@@ -626,6 +686,11 @@ bool MgenEvent::InitFromString(const char* string)
                   return false;
               }
               ptr += len;
+              if (('\0' != *ptr) && !isspace((unsigned char) *ptr))
+              {
+                  DMSG(0,"MgenEvent::InitFromString() Error: invalid <queue limit>\n");
+                  return false;
+              }
               queue = queueLimit;
               break;
           }
@@ -739,7 +804,17 @@ bool MgenEvent::InitFromString(const char* string)
                      return false;
                  }
                  ptr += len;
+                 if (('\0' != *ptr) && !isspace((unsigned char) *ptr))
+                 {
+                     DMSG(0, "MgenEvent::InitFromString() Error: invalid <retryDelayValue>\n");
+                     return false;
+                 }
                  retry_delay = retryDelayValue;
+              }
+              else if (('\0' != *ptr) && !isspace((unsigned char) *ptr))
+              {
+                  DMSG(0, "MgenEvent::InitFromString() Error: invalid <retryCountValue>\n");
+                  return false;
               }
               break;
           }
@@ -945,6 +1020,11 @@ bool DrecEvent::InitFromString(const char* string)
                             return false;   
                         }
                         ptr += len;
+                        if (('\0' != *ptr) && !isspace((unsigned char) *ptr))
+                        {
+                            DMSG(0, "DrecEvent::InitFromString() Error: invalid <interfaceName>\n");
+                            return false;
+                        }
                         break;
                         
                     case PORT:
@@ -1056,6 +1136,11 @@ bool DrecEvent::InitFromString(const char* string)
                             return false;
                         }
                         ptr += len;
+                        if (('\0' != *ptr) && !isspace((unsigned char) *ptr))
+                        {
+                            DMSG(0, "DrecEvent::InitFromString() Error: invalid <rxBufferSize>\n");
+                            return false;
+                        }
 
                         // (TBD) check validity
                         rx_buffer_size = rxBuffer;
