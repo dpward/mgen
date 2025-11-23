@@ -576,14 +576,14 @@ bool MgenEvent::InitFromString(const char* string)
           
           if (1 != sscanf(ptr, "%s", fieldBuffer))
           {
-              DMSG(0, "MgenEvent::InitFromString() Error: missing <socket Tx  buffer size>\n");
+              DMSG(0, "MgenEvent::InitFromString() Error: missing <txBufferSize>\n");
               return false;   
           }
           unsigned int txBuffer; 
           
           if (1 != sscanf(fieldBuffer, "%u", &txBuffer))
           {
-              DMSG(0, "MgenEvent::InitFromString() Error: invalid <socket Tx buffer size>\n");
+              DMSG(0, "MgenEvent::InitFromString() Error: invalid <txBufferSize>\n");
               return false;
           }
           
@@ -618,7 +618,7 @@ bool MgenEvent::InitFromString(const char* string)
           {
               if (1 != sscanf(ptr, "%s", fieldBuffer))
               {
-                  DMSG(0, "MgenEvent::InitFromString() Error: finding <ttlValue>\n");
+                  DMSG(0, "MgenEvent::InitFromString() Error: missing <ttlValue>\n");
                   return false;   
               }
               unsigned int ttlValue;
@@ -629,7 +629,7 @@ bool MgenEvent::InitFromString(const char* string)
               }
               if (ttlValue > 255)
               {
-                  DMSG(0, "MgenEvent::InitFromString() Error: invalid <multicastTtlValue>\n");
+                  DMSG(0, "MgenEvent::InitFromString() Error: invalid <ttlValue>\n");
                   return false;
               }
               ttl = ttlValue;
@@ -642,7 +642,7 @@ bool MgenEvent::InitFromString(const char* string)
           {
               if (1 != sscanf(ptr, "%s", fieldBuffer))
               {
-                  DMSG(0, "MgenEvent::InitFromString() Error: finding <seqNum>\n");
+                  DMSG(0, "MgenEvent::InitFromString() Error: missing <seqNum>\n");
                   return false;   
               }
               unsigned long seqTemp;
@@ -661,7 +661,7 @@ bool MgenEvent::InitFromString(const char* string)
         case DATA:  // payload initialization
           {
               const char* pptr = ptr;
-              // Find end of pattern parameter set
+              // Find end of data
               unsigned int nested = 1;
               while (nested)
               {
@@ -678,7 +678,7 @@ bool MgenEvent::InitFromString(const char* string)
               }
               if ((*pptr != '[') || !ptr)
               {
-                  DMSG(0, "MgenEvent::InitFromString() Error: missing <dataParams>\n");
+                  DMSG(0, "MgenEvent::InitFromString() Error: missing <data>\n");
                   return false;
               }
               strncpy(fieldBuffer, pptr+1, ptr - pptr - 1);
@@ -694,13 +694,13 @@ bool MgenEvent::InitFromString(const char* string)
           {
               if (1 != sscanf(ptr,"%s",fieldBuffer))
               {
-                  DMSG(0,"MgenEvent::InitFromString() Error: missing <queue limit>\n");
+                  DMSG(0, "MgenEvent::InitFromString() Error: missing <queueLimit>\n");
                   return false;
               }
               int queueLimit;
               if (1 != sscanf(fieldBuffer,"%d",&queueLimit))
               {
-                  DMSG(0,"MgenEvent::InitFromString() Error: invalid <queue limit>\n");
+                  DMSG(0, "MgenEvent::InitFromString() Error: invalid <queueLimit>\n");
                   return false;
               }
               queue = queueLimit;
@@ -739,7 +739,7 @@ bool MgenEvent::InitFromString(const char* string)
         {
             if (1 != sscanf(ptr,"%s", fieldBuffer))
             {
-                PLOG(PL_ERROR,"MgenEvent::InitFromString() error: missing command remote flowId list\n");
+                DMSG(0, "MgenEvent::InitFromString() Error: missing <flowIds>\n");
                 return false;
             }
             // Use ProtoTokenator to parse flow id list of comma-delimited ranges and items
@@ -753,7 +753,7 @@ bool MgenEvent::InitFromString(const char* string)
                 if ((NULL == flowIdText) || (1 != sscanf(flowIdText, "%u", &startId)) ||
                     (0 == startId))
                 {
-                    PLOG(PL_ERROR, "MgenEvent::InitFromString() error: invalid command remote flowId list\n");
+                    DMSG(0, "MgenEvent::InitFromString() Error: invalid <flowIds>\n");
                     return false;
                 }
                 flowIdText = tk2.GetNextItem();
@@ -764,7 +764,7 @@ bool MgenEvent::InitFromString(const char* string)
                 }
                 else if ((1 != sscanf(flowIdText, "%u", &endId)) || (endId < startId))
                 {
-                    PLOG(PL_ERROR, "MgenEvent::InitFromString() error: invalid command remote flowId list\n");
+                    DMSG(0, "MgenEvent::InitFromString() Error: invalid <flowIds>\n");
                     return false;
                 }
                 MgenFlowCommand::Status status;
@@ -794,7 +794,7 @@ bool MgenEvent::InitFromString(const char* string)
           {
               if (1 != sscanf(ptr, "%s", fieldBuffer))
               {
-                  DMSG(0, "MgenEvent::InitFromString() Error: finding <retryCountValue>\n");
+                  DMSG(0, "MgenEvent::InitFromString() Error: missing <retryCountValue>\n");
                   return false;   
               }
               int retryCountValue;
@@ -811,7 +811,7 @@ bool MgenEvent::InitFromString(const char* string)
                  int retryDelayValue;
                  if (1 != sscanf(delayPtr, "%u", &retryDelayValue))
                  {
-                     DMSG(0, "MgenEvent::InitFromString() Error: invalid retry delay value\n");
+                     DMSG(0, "MgenEvent::InitFromString() Error: invalid <retryDelayValue>\n");
                      return false;
                  }
                  retry_delay = retryDelayValue;
@@ -1041,7 +1041,7 @@ bool DrecEvent::InitFromString(const char* string)
                 // Read option label
                 if (1 != sscanf(ptr, "%s", fieldBuffer))
                 {
-                    DMSG(0, "MgenEvent::InitFromString() Error invalid JOIN/LEAVE option.\n");
+                    DMSG(0, "DrecEvent::InitFromString() Error: invalid JOIN/LEAVE option\n");
                     return false;   
                 }
                 Option option = GetOptionFromString(fieldBuffer);
@@ -1065,16 +1065,16 @@ bool DrecEvent::InitFromString(const char* string)
                         break;
                         
                     case PORT:
-                        // Read <portNumber>/<portList>
+                        // Read <portList>
                         if (1 != sscanf(ptr, "%s", fieldBuffer))
                         {
-                            DMSG(0, "DrecEvent::InitFromString() Error: missing <portNumber>/<portList>\n");
+                            DMSG(0, "DrecEvent::InitFromString() Error: missing <portList>\n");
                             return false;   
                         }
                         // Parse port list and build array
                         if (!(port_list = CreatePortArray(fieldBuffer, &port_count)))
                         {
-                            DMSG(0,"DrecEvent::InitFromString() Error: missing <port>/<portList>\n");
+                            DMSG(0, "DrecEvent::InitFromString() Error: missing <portList>\n");
                             return false;
                         }
                         // Point to next field, skipping any white space
@@ -1173,7 +1173,7 @@ bool DrecEvent::InitFromString(const char* string)
 	        {
                 if (1 != sscanf(ptr, "%s", fieldBuffer))
                 {
-                    DMSG(0, "MgenEvent::InitFromString() Error: missing <socket Rx  buffer size>\n");
+                    DMSG(0, "DrecEvent::InitFromString() Error: missing <rxBufferSize>\n");
                     return false;   
                 }
 
@@ -1184,7 +1184,7 @@ bool DrecEvent::InitFromString(const char* string)
                 unsigned int rxBuffer; 
                 if (1 != sscanf(ptr, "%u", &rxBuffer))
                 { 
-                    DMSG(0, "MgenEvent::InitFromString() Error: invalid <socket rx buffer size>\n");
+                    DMSG(0, "DrecEvent::InitFromString() Error: invalid <rxBufferSize>\n");
                     return false;
                 }
 

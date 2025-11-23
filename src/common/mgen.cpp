@@ -1179,10 +1179,10 @@ bool Mgen::ParseEvent(const char* lineBuffer, unsigned int lineCount, bool inter
           double eventTime;
           if (1 == sscanf(fieldBuffer, "%lf", &eventTime))
           {
-              // Read event command
+              // Read event type
               if (1 != sscanf(ptr, "%s", fieldBuffer))
               {
-                  DMSG(0, "Mgen::ParseEvent() Error: missing command at line: %lu\n", lineCount);
+                  DMSG(0, "Mgen::ParseEvent() Error: missing <eventType> at line: %lu\n", lineCount);
                   return false;   
               }
           }
