@@ -1118,11 +1118,7 @@ bool DrecEvent::InitFromString(const char* string)
             
                         break;
 
-
-
-		    case RXBUFFER:
-                        break; //RXBUFFER is not a leave option, however this case gets rid of a compiler warning.                     
-                    case INVALID_OPTION:
+                    default:
                         DMSG(0, "DrecEvent::InitFromString() Error: invalid option: %s\n",
                                 fieldBuffer);
                         return false;
@@ -1165,32 +1161,51 @@ bool DrecEvent::InitFromString(const char* string)
             ptr += strlen(fieldBuffer);
             while ((' ' == *ptr) || ('\t' == *ptr)) ptr++;
 
-            //Is rx socket buffer size specified?
-            if (1 != sscanf(ptr, "%s", fieldBuffer))
-                break;  // No Rx socket buffer size specified.
-
-            if (!strcmp("RXBUFFER",fieldBuffer))
-	        {
+            // Look for option [RXBUFFER <rxBufferSize>]
+            while ('\0' != *ptr)
+            {
+                // Read option label
                 if (1 != sscanf(ptr, "%s", fieldBuffer))
                 {
-                    DMSG(0, "DrecEvent::InitFromString() Error: missing <rxBufferSize>\n");
+                    DMSG(0, "DrecEvent::InitFromString() Error: invalid LISTEN/IGNORE option\n");
                     return false;   
                 }
+                Option option = GetOptionFromString(fieldBuffer);
 
                 // Point to next field, skipping any white space
                 ptr += strlen(fieldBuffer);
                 while ((' ' == *ptr) || ('\t' == *ptr)) ptr++;
+                switch (option)
+                {
+                    case RXBUFFER:
+                        if (1 != sscanf(ptr, "%s", fieldBuffer))
+                        {
+                            DMSG(0, "DrecEvent::InitFromString() Error: missing <rxBuffersize>\n");
+                            return false;
+                        }
 
-                unsigned int rxBuffer; 
-                if (1 != sscanf(ptr, "%u", &rxBuffer))
-                { 
-                    DMSG(0, "DrecEvent::InitFromString() Error: invalid <rxBufferSize>\n");
-                    return false;
+                        unsigned int rxBuffer;
+                        if (1 != sscanf(ptr, "%u", &rxBuffer))
+                        {
+                            DMSG(0, "DrecEvent::InitFromString() Error: invalid <rxBufferSize>\n");
+                            return false;
+                        }
+
+                        // (TBD) check validity
+                        rx_buffer_size = rxBuffer;
+
+                        // Point to next field, skipping any white space
+                        ptr += strlen(fieldBuffer);
+                        while ((' ' == *ptr) || ('\t' == *ptr)) ptr++;
+                        break;
+
+                    default:
+                        DMSG(0, "DrecEvent::InitFromString() Error: invalid option: %s\n",
+                                fieldBuffer);
+                        return false;
+                        break;
                 }
-
-                // (TBD) check validity
-                rx_buffer_size = rxBuffer;
-	        }
+            }
             break;
         case INVALID_TYPE:
             ASSERT(0);  // this should never occur
