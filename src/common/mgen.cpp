@@ -1198,20 +1198,38 @@ bool Mgen::ParseEvent(const char* lineBuffer, unsigned int lineCount, bool inter
           if (MgenEvent::INVALID_TYPE != MgenEvent::GetTypeFromString(fieldBuffer))
           {
               // It's an MGEN event   
-              // 1) Read the flow id
+              // 1) Create event object
+              MgenEvent* theEvent = new MgenEvent();
+              if (!theEvent)
+              {
+                  DMSG(0, "Mgen::ParseEvent() Error: mgen event allocation error: %s\n",
+                       GetErrorString());
+                  return false;
+              }
+              if (!theEvent->InitFromString(lineBuffer) ||
+                  (!internalCmd && theEvent->IsInternalCmd()))
+              {
+                  DMSG(0, "Mgen::ParseEvent() Error: event init error\n");
+                  delete theEvent;
+                  return false;
+              }
+
+              // 2) Read the flow id
               if (1 != sscanf(ptr, "%s", fieldBuffer))
               {
                   DMSG(0, "Mgen::ParseEvent() Error: missing <flowId> at line: %lu\n", lineCount);
+                  delete theEvent;
                   return false;
               }
               unsigned long flowId;
               if (1 != sscanf(fieldBuffer, "%lu", &flowId))
               {
                   DMSG(0, "Mgen::ParseEvent() Error: invalid <flowId> at line: %lu\n", lineCount);
+                  delete theEvent;
                   return false;
               }
               
-              // 2) Find the flow
+              // 3) Find the flow
               MgenFlow* theFlow = flow_list.FindFlowById((UINT32)flowId);
               if (!theFlow)
               {
@@ -1224,6 +1242,7 @@ bool Mgen::ParseEvent(const char* lineBuffer, unsigned int lineCount, bool inter
                   {
                       DMSG(0, "Mgen::ParseEvent() Error: MgenFlow memory allocation error: %s\n",
                            GetErrorString());   
+                      delete theEvent;
                       return false;
                   }
                   theFlow->SetReportAnalytics(report_analytics);
@@ -1234,40 +1253,13 @@ bool Mgen::ParseEvent(const char* lineBuffer, unsigned int lineCount, bool inter
                   flow_list.Append(theFlow);
               }
               
-              // 3) Create event object
-              MgenEvent* theEvent = new MgenEvent();
-              if (!theEvent)
-              {
-                  DMSG(0, "MgenFlow::ParseEvent() mgen event allocation error: %s\n",
-                       GetErrorString());
-                  return false; 
-              }
-              if (!theEvent->InitFromString(lineBuffer))
-              {
-                  DMSG(0, "MgenFlow::ParseEvent() event init error\n");
-                  delete theEvent;
-                  return false; 
-              }
               // Update flow specific queue limit if specified
               if (theEvent->GetQueueLimit())
                 theFlow->SetQueueLimit(theEvent->GetQueueLimit());
               
               bool reallyStarted = (started && !start_timer.IsActive());
               double currentTime =  reallyStarted ? GetCurrentOffset() : 0.0;
-
-              if (currentTime < 0.0) currentTime = 0.0;
-
-              if (theEvent->IsInternalCmd())
-              {
-                  if (!internalCmd)
-                  {
-                      DMSG(0, "MgenFlow::ParseEvent() event init error\n");
-                      delete theEvent;
-                      return false;
-                  }
-                  // Don't consider offset for internal commands
-                  currentTime = 0.0;
-              }       
+              if (currentTime < 0.0 || theEvent->IsInternalCmd()) currentTime = 0.0;
 
               if (!theFlow->InsertEvent(theEvent, reallyStarted, currentTime))
               {
