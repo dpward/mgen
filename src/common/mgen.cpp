@@ -2009,23 +2009,18 @@ bool Mgen::OnCommand(Mgen::Command cmd, const char* arg, bool override)
 
     case RETRY:	
     {
-        char fieldBuffer[Mgen::SCRIPT_LINE_MAX];
-        if (1 != sscanf(arg, "%s", fieldBuffer))
-        {
-            DMSG(0, "Mgen::OnCommand() invalid retry argument: retry [<count>[/<delay>]]");
-            return false;
-        }
+        int len;
 
         int retryCountValue;
-        if (1 != sscanf(fieldBuffer, "%d", &retryCountValue))
+        if (1 != sscanf(arg, "%d%n", &retryCountValue, &len))
         {
             DMSG(0, "Mgen::OnCommand() invalid retry argument: retry [<count>[/<delay>]]");
             return false;
         }
-        char* delayPtr = strchr(fieldBuffer, '/');
-        if (delayPtr)
+        const char* delayPtr = arg + len;
+        if ('/' == *delayPtr)
         {
-            *delayPtr++ = '\0';
+            delayPtr++;
             unsigned int retryDelayValue;
             int result = sscanf(delayPtr, "%u", &retryDelayValue);
             if (1 != result)   
