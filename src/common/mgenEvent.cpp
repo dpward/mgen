@@ -201,12 +201,11 @@ bool MgenEvent::InitFromString(const char* string)
 {
     // format: <time> <flowId> <type> [options ...]
     const char* ptr = string;
-    // Skip any leading white space
-    while ((' ' == *ptr) || ('\t' == *ptr)) ptr++;
-    
-    // 1) Get the first string (eventTime or eventType)
     char fieldBuffer[Mgen::SCRIPT_LINE_MAX];
-    if (1 != sscanf(ptr, "%s", fieldBuffer))
+    int len;
+
+    // 1) Get the first string (eventTime or eventType)
+    if (1 != sscanf(ptr, "%s%n", fieldBuffer, &len))
     {
         DMSG(0, "MgenEvent::InitFromString() Error: empty string\n");
         return false;   
@@ -216,9 +215,8 @@ bool MgenEvent::InitFromString(const char* string)
     if (1 == sscanf(fieldBuffer, "%lf", &event_time))
     {
         // Read next field (eventType), skipping any white space
-        ptr += strlen(fieldBuffer);
-        while ((' ' == *ptr) || ('\t' == *ptr)) ptr++;
-        if (1 != sscanf(ptr, "%s", fieldBuffer))
+        ptr += len;
+        if (1 != sscanf(ptr, "%s%n", fieldBuffer, &len))
         {
             DMSG(0, "MgenEvent::InitFromString() Error: missing <eventType>\n");
             return false;
@@ -230,6 +228,7 @@ bool MgenEvent::InitFromString(const char* string)
     }
     
     // 2) Determine event type
+    ptr += len;
     event_type = GetTypeFromString(fieldBuffer);
     if (INVALID_TYPE == event_type)
     {
@@ -237,12 +236,9 @@ bool MgenEvent::InitFromString(const char* string)
              fieldBuffer);
         return false;   
     }
-    // Point to next field, skipping any white space
-    ptr += strlen(fieldBuffer);
-    while ((' ' == *ptr) || ('\t' == *ptr)) ptr++;
     
     // 3) parse flow id
-    if (1 != sscanf(ptr, "%s", fieldBuffer))
+    if (1 != sscanf(ptr, "%s%n", fieldBuffer, &len))
     {
         DMSG(0, "MgenEvent::InitFromString() Error: missing <flowId>\n");
         return false;   
@@ -253,10 +249,8 @@ bool MgenEvent::InitFromString(const char* string)
         DMSG(0, "MgenEvent::InitFromString() Error: invalid <flowId>\n");
         return false;
     }
+    ptr += len;
     flow_id = (UINT32)flowId;
-    // Point to next field, skipping any white space
-    ptr += strlen(fieldBuffer);
-    while ((' ' == *ptr) || ('\t' == *ptr)) ptr++;
 
     if (!flow_status.Init())
     {
@@ -268,19 +262,10 @@ bool MgenEvent::InitFromString(const char* string)
     
     // Finally, iterate through any options
     option_mask = 0;
-    while ('\0' != *ptr)
+    while (1 == sscanf(ptr, "%s%n", fieldBuffer, &len))
     {
+        ptr += len;
         Option option = INVALID_OPTION;
-        // Read option label
-        if (1 != sscanf(ptr, "%s", fieldBuffer))
-        {
-            DMSG(0, "MgenEvent::InitFromString() Error: event option parse error\n");
-            return false;   
-        }
-        // Point to next field, skipping any white space
-        ptr += strlen(fieldBuffer);
-        while ((' ' == *ptr) || ('\t' == *ptr)) ptr++;
-        
         // 1) Is it an implicitly labeled "PROTOCOL" type?
         if (INVALID_PROTOCOL != GetProtocolFromString(fieldBuffer)) 
           option = PROTOCOL;
@@ -305,11 +290,12 @@ bool MgenEvent::InitFromString(const char* string)
           
         case DST:       // destination address/port
           {
-              if (1 != sscanf(ptr, "%s", fieldBuffer))
+              if (1 != sscanf(ptr, "%s%n", fieldBuffer, &len))
               {
                   DMSG(0, "MgenEvent::InitFromString() Error: missing <dstAddr>\n");
                   return false;   
               }
+              ptr += len;
               char* portPtr= strchr(fieldBuffer, '/');
               if (portPtr)
               {
@@ -337,15 +323,12 @@ bool MgenEvent::InitFromString(const char* string)
                   return false; 
               }
               dst_addr.SetPort(dstPort);
-              // Set ptr to next field, skipping any white space
-              ptr += strlen(fieldBuffer) + strlen(portPtr) + 1;
-              while ((' ' == *ptr) || ('\t' == *ptr)) ptr++;
               break;
           }
           
         case SRC:       // source port
 	      {
-              if (1 != sscanf(ptr, "%s", fieldBuffer))
+              if (1 != sscanf(ptr, "%s%n", fieldBuffer, &len))
               {
                   DMSG(0, "MgenEvent::InitFromString() Error: missing <srcPort>\n");
                   return false;   
@@ -356,6 +339,7 @@ bool MgenEvent::InitFromString(const char* string)
                   DMSG(0, "MgenEvent::InitFromString() Error: invalid <srcPort>\n");
                   return false;
               }
+              ptr += len;
               // we're allowing 0 src ports now,
               // will cause OS to randomly assign one.
               if (srcPort < 0 || srcPort > 65535)
@@ -364,14 +348,11 @@ bool MgenEvent::InitFromString(const char* string)
                   return false; 
               }
               src_port = srcPort;
-              // Set ptr to next field, skipping any white space
-              ptr += strlen(fieldBuffer);
-              while ((' ' == *ptr) || ('\t' == *ptr)) ptr++;
               break;
 	      }
 	    case COUNT:
 	      {
-              if (1 != sscanf(ptr,"%s",fieldBuffer))
+              if (1 != sscanf(ptr, "%s%n", fieldBuffer, &len))
               {
                   DMSG(0,"MgenEvent::InitFromString() Error: missing <countValue>\n");
                   return false;
@@ -382,6 +363,7 @@ bool MgenEvent::InitFromString(const char* string)
                   DMSG(0,"MgenEvent::InitFromString() Error: invalid <countValue>\n");
                   return false;
               }
+              ptr += len;
               count = countValue;
 
               // Check for keep alive attribute
@@ -401,15 +383,13 @@ bool MgenEvent::InitFromString(const char* string)
                      keep_alive = false;
                  }
               }
-              // Set ptr to next field, skipping any white space
-              ptr += strlen(fieldBuffer);
-              while ((' ' == *ptr) || ('\t' == *ptr)) ptr++;
               break;
 	      }
         case PATTERN:
           {
               MgenPattern::Type patternType 
                 = MgenPattern::GetTypeFromString(fieldBuffer);
+              while (isspace((unsigned char) *ptr)) ptr++;
               if ('[' != *ptr)
               {
                   DMSG(0, "MgenEvent::InitFromString() Error: missing <patternParams>\n");
@@ -432,25 +412,25 @@ bool MgenEvent::InitFromString(const char* string)
                   else if (']' == *ptr)
                       nested--;
               }
-              strncpy(fieldBuffer, pptr+1, ptr - pptr - 1);
-              fieldBuffer[ptr - pptr - 1] = '\0';
+              ptr++;
+              // Exclude first '[' and last ']'
+              strncpy(fieldBuffer, pptr + 1, ptr - pptr - 2);
+              fieldBuffer[ptr - pptr - 2] = '\0';
               if (!pattern.InitFromString(patternType, fieldBuffer,protocol))
               {
                   DMSG(0, "MgenEvent::InitFromString() Error: invalid <patternParams>\n");
                   return false;    
               }
-              // Set ptr to next field, skipping any white space
-              ptr++;
-              while ((' ' == *ptr) || ('\t' == *ptr)) ptr++;
               break;
           }  
         case BROADCAST:  // broadcast on or off
         {
-              if (1 != sscanf(ptr, "%s", fieldBuffer))
+              if (1 != sscanf(ptr, "%s%n", fieldBuffer, &len))
               {
                   DMSG(0, "MgenEvent::InitFromString() Error: missing {on|off}\n");
                   return false;   
               }
+              ptr += len;
               bool broadcastValue;
               if (!strcasecmp("ON", fieldBuffer))
                   broadcastValue = true;
@@ -462,18 +442,16 @@ bool MgenEvent::InitFromString(const char* string)
                   return false;
               }
               broadcast = broadcastValue;
-              // Set ptr to next field, skipping any white space
-              ptr += strlen(fieldBuffer);
-              while ((' ' == *ptr) || ('\t' == *ptr)) ptr++;
               break;
           }
         case DF:  // df/fragmentation on or off
         {
-            if (1 != sscanf(ptr, "%s", fieldBuffer))
+            if (1 != sscanf(ptr, "%s%n", fieldBuffer, &len))
             {
                 DMSG(0, "MgenEvent::InitFromString() DF Error: missing {on|off}\n");
                 return false;   
             }
+            ptr += len;
             FragmentationStatus dfValue;
             if (!strcasecmp("ON", fieldBuffer))
                 dfValue = DF_ON;
@@ -485,15 +463,12 @@ bool MgenEvent::InitFromString(const char* string)
                 return false;
             }
             df = dfValue;
-            // Set ptr to next field, skipping any white space
-            ptr += strlen(fieldBuffer);
-            while ((' ' == *ptr) || ('\t' == *ptr)) ptr++;
             break;
         } // df
 
         case TOS:       // tos spec
           {
-              if (1 != sscanf(ptr, "%s", fieldBuffer))
+              if (1 != sscanf(ptr, "%s%n", fieldBuffer, &len))
               {
                   DMSG(0, "MgenEvent::InitFromString() Error: missing <tosValue>\n");
                   return false;   
@@ -504,20 +479,18 @@ bool MgenEvent::InitFromString(const char* string)
                   DMSG(0, "MgenEvent::InitFromString() Error: invalid <tosValue>\n");
                   return false;
               }
+              ptr += len;
               if ((tosValue < 0) || (tosValue > 255))
               {
                   DMSG(0, "MgenEvent::InitFromString() Error: invalid <tosValue>\n");
                   return false;
               }
               tos = tosValue;
-              // Set ptr to next field, skipping any white space
-              ptr += strlen(fieldBuffer);
-              while ((' ' == *ptr) || ('\t' == *ptr)) ptr++;
               break;
           }
         case LABEL:     // IPv6 traffic class/ flow label
           {  
-              if (1 != sscanf(ptr, "%s", fieldBuffer))
+              if (1 != sscanf(ptr, "%s%n", fieldBuffer, &len))
               {
                   DMSG(0, "MgenEvent::InitFromString() Error: missing <flowLabel>\n");
                   return false;   
@@ -528,16 +501,14 @@ bool MgenEvent::InitFromString(const char* string)
                   DMSG(0, "MgenEvent::InitFromString() Error: invalid <flowLabel>\n");
                   return false;
               }
+              ptr += len;
               // (TBD) check validity
               flow_label = flowLabel; 
-              // Set ptr to next field, skipping any white space
-              ptr += strlen(fieldBuffer);
-              while ((' ' == *ptr) || ('\t' == *ptr)) ptr++;
               break;
           }
         case TXBUFFER:
           
-          if (1 != sscanf(ptr, "%s", fieldBuffer))
+          if (1 != sscanf(ptr, "%s%n", fieldBuffer, &len))
           {
               DMSG(0, "MgenEvent::InitFromString() Error: missing <txBufferSize>\n");
               return false;   
@@ -549,12 +520,10 @@ bool MgenEvent::InitFromString(const char* string)
               DMSG(0, "MgenEvent::InitFromString() Error: invalid <txBufferSize>\n");
               return false;
           }
+          ptr += len;
           
           // (TBD) check validity
           tx_buffer_size = txBuffer; 
-          // Set ptr to next field, skipping any white space
-          ptr += strlen(fieldBuffer);
-          while ((' ' == *ptr) || ('\t' == *ptr)) ptr++;
           
           break;
           
@@ -565,21 +534,19 @@ bool MgenEvent::InitFromString(const char* string)
           break;
           
         case INTERFACE:  // multicast interface name
-          if (1 != sscanf(ptr, "%s", fieldBuffer))
+          if (1 != sscanf(ptr, "%s%n", fieldBuffer, &len))
           {
               DMSG(0, "MgenEvent::InitFromString() Error: missing <interfaceName>\n");
               return false;   
           }
+          ptr += len;
           strncpy(interface_name, fieldBuffer, 15);
           interface_name[15] = '\0';
-          // Set ptr to next field, skipping any white space
-          ptr += strlen(fieldBuffer);
-          while ((' ' == *ptr) || ('\t' == *ptr)) ptr++;
           break;
           
         case TTL:     // ttl value
           {
-              if (1 != sscanf(ptr, "%s", fieldBuffer))
+              if (1 != sscanf(ptr, "%s%n", fieldBuffer, &len))
               {
                   DMSG(0, "MgenEvent::InitFromString() Error: missing <ttlValue>\n");
                   return false;   
@@ -590,20 +557,18 @@ bool MgenEvent::InitFromString(const char* string)
                   DMSG(0, "MgenEvent::InitFromString() Error: invalid <ttlValue>\n");
                   return false;
               }
+              ptr += len;
               if (ttlValue > 255)
               {
                   DMSG(0, "MgenEvent::InitFromString() Error: invalid <ttlValue>\n");
                   return false;
               }
               ttl = ttlValue;
-              // Set ptr to next field, skipping any white space
-              ptr += strlen(fieldBuffer);
-              while ((' ' == *ptr) || ('\t' == *ptr)) ptr++;
               break;
           }
         case SEQUENCE:  // sequence number initialization
           {
-              if (1 != sscanf(ptr, "%s", fieldBuffer))
+              if (1 != sscanf(ptr, "%s%n", fieldBuffer, &len))
               {
                   DMSG(0, "MgenEvent::InitFromString() Error: missing <seqNum>\n");
                   return false;   
@@ -614,15 +579,14 @@ bool MgenEvent::InitFromString(const char* string)
                   DMSG(0, "MgenEvent::InitFromString() Error: invalid <seqNum>\n");
                   return false;
               }
+              ptr += len;
               sequence = (UINT32)seqTemp;
-              // Set ptr to next field, skipping any white space
-              ptr += strlen(fieldBuffer);
-              while ((' ' == *ptr) || ('\t' == *ptr)) ptr++;
               break;
           }
           
         case DATA:  // payload initialization
           {
+              while (isspace((unsigned char) *ptr)) ptr++;
               if ('[' != *ptr)
               {
                   DMSG(0, "MgenEvent::InitFromString() Error: missing <data>\n");
@@ -640,18 +604,18 @@ bool MgenEvent::InitFromString(const char* string)
                       return false;
                   }
               }
-              strncpy(fieldBuffer, pptr+1, ptr - pptr - 1);
-              fieldBuffer[ptr - pptr - 1] = '\0';
+              ptr++;
+              // Exclude '[' and ']'
+              strncpy(fieldBuffer, pptr + 1, ptr - pptr - 2);
+              fieldBuffer[ptr - pptr - 2] = '\0';
               if (payload != NULL) delete [] payload;
               payload = new char[strlen(fieldBuffer) + 1];
               strcpy(payload,fieldBuffer);
-              ptr++;
-              while ((' ' == *ptr) || ('\t' == *ptr)) ptr++;
               break;
           }
 	    case QUEUE:
           {
-              if (1 != sscanf(ptr,"%s",fieldBuffer))
+              if (1 != sscanf(ptr, "%s%n", fieldBuffer, &len))
               {
                   DMSG(0, "MgenEvent::InitFromString() Error: missing <queueLimit>\n");
                   return false;
@@ -662,10 +626,8 @@ bool MgenEvent::InitFromString(const char* string)
                   DMSG(0, "MgenEvent::InitFromString() Error: invalid <queueLimit>\n");
                   return false;
               }
+              ptr += len;
               queue = queueLimit;
-              // Set ptr to next field, skipping any white space
-              ptr += strlen(fieldBuffer);
-              while (0 != isspace(*ptr)) ptr++;
               break;
           }
         case CONNECT:
@@ -696,11 +658,12 @@ bool MgenEvent::InitFromString(const char* string)
         case RESUME:
         case RESET:
         {
-            if (1 != sscanf(ptr,"%s", fieldBuffer))
+            if (1 != sscanf(ptr, "%s%n", fieldBuffer, &len))
             {
                 DMSG(0, "MgenEvent::InitFromString() Error: missing <flowIds>\n");
                 return false;
             }
+            ptr += len;
             // Use ProtoTokenator to parse flow id list of comma-delimited ranges and items
             ProtoTokenator tk1(fieldBuffer, ',');
             const char* item;
@@ -744,14 +707,11 @@ bool MgenEvent::InitFromString(const char* string)
                 }
                 flow_status.SetRange(startId, endId, status);
             }
-          // Set ptr to next field, skipping any white space
-          ptr += strlen(fieldBuffer);
-          while (0 != isspace(*ptr)) ptr++;
           break;
         }
         case RETRY:     // tcp retry [<cnt>/[<delay>]]
           {
-              if (1 != sscanf(ptr, "%s", fieldBuffer))
+              if (1 != sscanf(ptr, "%s%n", fieldBuffer, &len))
               {
                   DMSG(0, "MgenEvent::InitFromString() Error: missing <retryCountValue>\n");
                   return false;   
@@ -762,6 +722,7 @@ bool MgenEvent::InitFromString(const char* string)
                   DMSG(0, "MgenEvent::InitFromString() Error: invalid <retryCountValue>\n");
                   return false;
               }
+              ptr += len;
               retry_count = retryCountValue;
               char* delayPtr = strchr(fieldBuffer, '/');
               if (delayPtr)
@@ -774,14 +735,7 @@ bool MgenEvent::InitFromString(const char* string)
                      return false;
                  }
                  retry_delay = retryDelayValue;
-                 ptr += strlen(fieldBuffer) + strlen(delayPtr) + 1;
               }
-              else
-              {
-                  ptr += strlen(fieldBuffer);
-              }
-              // Set ptr to next field, skipping any white space
-              while ((' ' == *ptr) || ('\t' == *ptr)) ptr++;
               break;
           }
 
@@ -791,7 +745,7 @@ bool MgenEvent::InitFromString(const char* string)
           return false;
         }  // end switch (option)
         option_mask |= option;
-    }  // end while ('\0' != *ptr)
+    }
     
     // Validate option_mask depending upon event_type
     switch (event_type)
@@ -921,12 +875,11 @@ bool DrecEvent::InitFromString(const char* string)
 {
     // script lines are of format "<eventTime> <eventType> [params ...]"
     const char* ptr = string;
-    // Skip any leading white space
-    while ((' ' == *ptr) || ('\t' == *ptr)) ptr++;
-    
-    // First, read first string
     char fieldBuffer[Mgen::SCRIPT_LINE_MAX];
-    if (1 != sscanf(ptr, "%s", fieldBuffer))
+    int len;
+
+    // First, read first string
+    if (1 != sscanf(ptr, "%s%n", fieldBuffer, &len))
     {
         DMSG(0, "DrecEvent::InitFromString() Error: empty string\n");
         return false;   
@@ -935,9 +888,8 @@ bool DrecEvent::InitFromString(const char* string)
     if (1 == sscanf(fieldBuffer, "%lf", &event_time))
     {
         // Read next field (eventType), skipping any white space
-        ptr += strlen(fieldBuffer);
-        while ((' ' == *ptr) || ('\t' == *ptr)) ptr++;
-        if (1 != sscanf(ptr, "%s", fieldBuffer))
+        ptr += len;
+        if (1 != sscanf(ptr, "%s%n", fieldBuffer))
         {
             DMSG(0, "DrecEvent::InitFromString() Error: missing <eventType>\n");
             return false;   
@@ -948,90 +900,75 @@ bool DrecEvent::InitFromString(const char* string)
         event_time = -1.0;  // an "immediate" event
     }
     
+    ptr += len;
     event_type = GetTypeFromString(fieldBuffer);
     if (INVALID_TYPE == event_type)
     {
         DMSG(0, "DrecEvent::InitFromString() Error: invalid <eventType>\n");
         return false;   
     }
-    // Point to next field, skipping any white space
-    ptr += strlen(fieldBuffer);
-    while ((' ' == *ptr) || ('\t' == *ptr)) ptr++;
     
     switch(event_type)
     {
         case JOIN:    // "{JOIN|LEAVE} <groupAddr> [SRC <source-address>] [INTERFACE <interfaceName>][PORT <port>]"
         case LEAVE:
-            if (1 != sscanf(ptr, "%s", fieldBuffer))
+            if (1 != sscanf(ptr, "%s%n", fieldBuffer, &len))
             {
                 DMSG(0, "DrecEvent::InitFromString() Error: missing <groupAddress>\n");
                 return false;
             }
+            ptr += len;
             if (!group_addr.ResolveFromString(fieldBuffer) ||
                 !group_addr.IsMulticast())
             {
                 DMSG(0, "DrecEvent::InitFromString() Error: invalid <groupAddress>\n"); 
                 return false; 
             }
-            // Point to next field, skipping any white space
-            ptr += strlen(fieldBuffer);
-            while ((' ' == *ptr) || ('\t' == *ptr)) ptr++;
             
             // Look for options [SRC <sourceAddress>] [INTERFACE <interfaceName>] or [PORT <port>/<portList>]
-            while ('\0' != *ptr)
+            while (1 == sscanf(ptr, "%s%n", fieldBuffer, &len))
             {
-                // Read option label
-                if (1 != sscanf(ptr, "%s", fieldBuffer))
-                {
-                    DMSG(0, "DrecEvent::InitFromString() Error: invalid JOIN/LEAVE option\n");
-                    return false;   
-                }
+                ptr += len;
                 Option option = GetOptionFromString(fieldBuffer);
-                // Point to next field, skipping any white space
-                ptr += strlen(fieldBuffer);
-                while ((' ' == *ptr) || ('\t' == *ptr)) ptr++;
                 switch (option)
                 {
                     case INTERFACE:
                         // Read <interfaceName>
-                        if (1 != sscanf(ptr, "%s", fieldBuffer))
+                        if (1 != sscanf(ptr, "%s%n", fieldBuffer, &len))
                         {
                             DMSG(0, "DrecEvent::InitFromString() Error: missing <interfaceName>\n");
                             return false;   
                         }
+                        ptr += len;
                         strncpy(interface_name, fieldBuffer, 15);
                         interface_name[15] = '\0';  // 16 char max
-                        // Point to next field, skipping any white space
-                        ptr += strlen(fieldBuffer);
-                        while ((' ' == *ptr) || ('\t' == *ptr)) ptr++;
                         break;
                         
                     case PORT:
                         // Read <portList>
-                        if (1 != sscanf(ptr, "%s", fieldBuffer))
+                        if (1 != sscanf(ptr, "%s%n", fieldBuffer, &len))
                         {
                             DMSG(0, "DrecEvent::InitFromString() Error: missing <portList>\n");
                             return false;   
                         }
+                        ptr += len;
                         // Parse port list and build array
                         if (!(port_list = CreatePortArray(fieldBuffer, &port_count)))
                         {
                             DMSG(0, "DrecEvent::InitFromString() Error: missing <portList>\n");
                             return false;
                         }
-                        // Point to next field, skipping any white space
-                        ptr += strlen(fieldBuffer);
-                        while ((' ' == *ptr) || ('\t' == *ptr)) ptr++;
                         break;
 
                     case SRC: // Source address for SSM
 
-                        if (1 != sscanf(ptr, "%s", fieldBuffer))
+                        if (1 != sscanf(ptr, "%s%n", fieldBuffer, &len))
                         {
                             DMSG( 0, "DrecEvent::InitFromString() Error: "
                                   "missing <sourceAddress>\n" );
                             return false;
                         }
+                        ptr += len;
 
                         // Source address must not be unspecified, multicast
                         // or a broadcast address
@@ -1054,10 +991,6 @@ bool DrecEvent::InitFromString(const char* string)
                             return false; 
                         }
 
-                        // Point to next field, skipping any white space
-                        ptr += strlen(fieldBuffer);
-                        while ((' ' == *ptr) || ('\t' == *ptr)) ptr++;
-            
                         break;
 
                     default:
@@ -1066,32 +999,32 @@ bool DrecEvent::InitFromString(const char* string)
                         return false;
                         break;
                 }
-            }  // end while ('\0' != *ptr)
+            }
             break;
             
         case LISTEN:  // "{LISTEN|IGNORE} <protocol> <portList>"
         case IGNORE_:  
             // Get <protocol>
-            if (1 != sscanf(ptr, "%s", fieldBuffer))
+            if (1 != sscanf(ptr, "%s%n", fieldBuffer, &len))
             {
                 DMSG(0, "DrecEvent::InitFromString() Error: missing <protocolType>\n");
                 return false;
             }
+            ptr += len;
             protocol = GetProtocolFromString(fieldBuffer);
             if (INVALID_PROTOCOL == protocol)
             {
                 DMSG(0, "DrecEvent::InitFromString() Error: invalid <protocolType>\n");
                 return false;
             }
-            // Point to next field, skipping any white space
-            ptr += strlen(fieldBuffer);
-            while ((' ' == *ptr) || ('\t' == *ptr)) ptr++;
+
             // Get <portList>
-            if (1 != sscanf(ptr, "%s", fieldBuffer))
+            if (1 != sscanf(ptr, "%s%n", fieldBuffer, &len))
             {
                 DMSG(0, "DrecEvent::InitFromString() Error: missing <portList>\n");
                 return false;
             }
+            ptr += len;
             // Parse port list and build array
             if (!(port_list = CreatePortArray(fieldBuffer, &port_count)))
             {
@@ -1099,28 +1032,15 @@ bool DrecEvent::InitFromString(const char* string)
                 return false;
             }
 
-            // Point to next field, skipping any white space
-            ptr += strlen(fieldBuffer);
-            while ((' ' == *ptr) || ('\t' == *ptr)) ptr++;
-
             // Look for option [RXBUFFER <rxBufferSize>]
-            while ('\0' != *ptr)
+            while (1 == sscanf(ptr, "%s%n", fieldBuffer, &len))
             {
-                // Read option label
-                if (1 != sscanf(ptr, "%s", fieldBuffer))
-                {
-                    DMSG(0, "DrecEvent::InitFromString() Error: invalid LISTEN/IGNORE option\n");
-                    return false;   
-                }
+                ptr += len;
                 Option option = GetOptionFromString(fieldBuffer);
-
-                // Point to next field, skipping any white space
-                ptr += strlen(fieldBuffer);
-                while ((' ' == *ptr) || ('\t' == *ptr)) ptr++;
                 switch (option)
                 {
                     case RXBUFFER:
-                        if (1 != sscanf(ptr, "%s", fieldBuffer))
+                        if (1 != sscanf(ptr, "%s%n", fieldBuffer, &len))
                         {
                             DMSG(0, "DrecEvent::InitFromString() Error: missing <rxBuffersize>\n");
                             return false;
@@ -1132,13 +1052,10 @@ bool DrecEvent::InitFromString(const char* string)
                             DMSG(0, "DrecEvent::InitFromString() Error: invalid <rxBufferSize>\n");
                             return false;
                         }
+                        ptr += len;
 
                         // (TBD) check validity
                         rx_buffer_size = rxBuffer;
-
-                        // Point to next field, skipping any white space
-                        ptr += strlen(fieldBuffer);
-                        while ((' ' == *ptr) || ('\t' == *ptr)) ptr++;
                         break;
 
                     default:

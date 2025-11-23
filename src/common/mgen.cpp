@@ -1136,20 +1136,22 @@ bool Mgen::ParseScript(const char* path)
 bool Mgen::ParseEvent(const char* lineBuffer, unsigned int lineCount, bool internalCmd)
 {
     const char *ptr = lineBuffer;
+    int len;
+
     // Strip leading white space
-    while ((' ' == *ptr) || ('\t' == *ptr)) ptr++;
+    while (isspace((unsigned char) *ptr)) ptr++;
     // Check for comment line (leading '#')
     if ('#' == *ptr) return true;
     char fieldBuffer[SCRIPT_LINE_MAX+1];
     // Script lines are in form {<globalCmd>|<eventTime>} ...
-    if (1 != sscanf(ptr, "%s", fieldBuffer))
+    if (1 != sscanf(ptr, "%s%n", fieldBuffer, &len))
     {
         // Blank line?
         return true;   
     }
     // Set ptr to next field in line, stripping white space
-    ptr += strlen(fieldBuffer);
-    while ((' ' == *ptr) || ('\t' == *ptr)) ptr++;
+    ptr += len;
+    while (isspace((unsigned char) *ptr)) ptr++;
     
     Command cmd = GetCommandFromString(fieldBuffer);
     // If it's not a "global command", assume it's an event.
@@ -1160,14 +1162,14 @@ bool Mgen::ParseEvent(const char* lineBuffer, unsigned int lineCount, bool inter
     else if (EVENT == cmd)
     {
         // read in <eventTime> or <eventType>
-        if (1 != sscanf(ptr, "%s", fieldBuffer))
+        if (1 != sscanf(ptr, "%s%n", fieldBuffer, &len))
         {
             DMSG(0, "Mgen::ParseEvent() Error: empty EVENT command at line: %lu\n", lineCount);
             return false;    
         }
         // Set ptr to next field in line, stripping white space
-        ptr += strlen(fieldBuffer);
-        while ((' ' == *ptr) || ('\t' == *ptr)) ptr++;          
+        ptr += len;
+        while (isspace((unsigned char) *ptr)) ptr++;
     }
     
     switch (cmd)
