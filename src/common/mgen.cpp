@@ -1248,14 +1248,6 @@ bool Mgen::ParseEvent(const char* lineBuffer, unsigned int lineCount, bool inter
                   delete theEvent;
                   return false; 
               }
-              // Update host_addr port now that we know it
-              // TBD - this is not right.  The host_addr source port 
-              // should be on a per-flow basis
-              if (host_addr.IsValid() && theEvent->GetSrcPort() != 0)
-              { 
-                  host_addr.SetPort(theEvent->GetSrcPort());
-                  //   theFlow->SetHostAddress(host_addr);
-              }
               // Update flow specific queue limit if specified
               if (theEvent->GetQueueLimit())
                 theFlow->SetQueueLimit(theEvent->GetQueueLimit());
